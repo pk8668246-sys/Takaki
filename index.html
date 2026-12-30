@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Takaki</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:#eef4ff;font:15px 'Zen Maru Gothic',sans-serif;background:radial-gradient(circle at 82% 9%,#fdf3d0 0 28px,#fdf3d055 34px,transparent 110px),linear-gradient(#070b26,#1b2a6b 50%,#5a5aa8 80%,#f09bb8);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body:before{content:"";position:fixed;top:12%;left:-10%;width:75%;height:2px;background:linear-gradient(90deg,transparent,#7cc4ff,#fff);box-shadow:0 0 14px #7cc4ff;transform:rotate(17deg);pointer-events:none}
+h1{font:700 30px 'Shippori Mincho',serif;letter-spacing:.06em}
+.glass{background:#8fb8ff1c;border:1px solid #cfe2ff40;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:20px}
+input,select,button{font:inherit;color:inherit;border:1px solid #cfe2ff44;border-radius:14px;padding:10px 14px;background:#0b134099;min-width:0}
+button{cursor:pointer;background:#4d7fe0aa}option{background:#0b1340}
+#lobby{margin:auto;width:min(92%,380px);padding:24px;display:grid;gap:12px}
+#app{display:none;flex:1;min-height:0;flex-direction:column;max-width:760px;width:100%;margin:auto;padding:8px;gap:8px}
+header,.row{display:flex;gap:8px;align-items:center}header h1{flex:1;border-bottom:2px solid #e4485a}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto}
+section:not(.on){left:-200vw;right:200vw;visibility:hidden}
+#screen{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;flex:none}#screen>*{width:100%;height:100%;pointer-events:none}
+.row>input{flex:1}
+nav{display:flex;gap:6px;padding:6px}nav button{flex:1;background:none;border:0}nav .on{background:#7cc4ff55}
+#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.m{align-self:flex-start;max-width:82%;padding:8px 12px;border-radius:18px 18px 18px 4px;background:#0b1340bb;overflow-wrap:anywhere;cursor:pointer}
+.m.me{align-self:flex-end;background:#3f6fd1dd;border-radius:18px 18px 4px 18px}
+.m b{color:#f5a3c0;font-size:13px;display:block}.m img{max-width:100%;border-radius:10px;display:block}.m small{opacity:.65;font-size:11px;display:block;text-align:right}.q{border-left:3px solid #f5a3c0;padding-left:6px;font-size:13px;opacity:.8}
+#menu{display:none;flex-wrap:wrap;gap:4px}#menu button{padding:6px 10px}
+.card{flex:none;width:96px;height:146px;border-radius:14px;border:5px solid #fdf3d0;display:grid;place-items:center;font:700 38px 'Shippori Mincho',serif;box-shadow:0 8px 18px #0007;text-shadow:0 3px 6px #0008;position:relative;padding:0}
+.card:after{content:"";position:absolute;width:66px;height:66px;border-radius:50%;box-shadow:-10px 8px 0 -2px #fff3}
+.red{background:linear-gradient(160deg,#ff7b8a,#a81f48)}.gold{background:linear-gradient(160deg,#ffd774,#b86a12)}.green{background:linear-gradient(160deg,#6fe3b4,#106b63)}.blue{background:linear-gradient(160deg,#7cc4ff,#23379c)}.wild{background:conic-gradient(#ff7b8a,#ffd774,#6fe3b4,#7cc4ff,#ff7b8a)}
+#hand{display:flex;gap:8px;overflow-x:auto;padding:14px 4px;flex:none}
+#pile{display:flex;justify-content:center;gap:18px;flex:none}
+#pin{font-size:13px;border-left:3px solid #e4485a;padding-left:8px}
+#toast{position:fixed;top:70px;left:50%;translate:-50%;padding:8px 16px;display:none;z-index:9}
+</style>
+<div id="lobby" class="glass"><h1>Takaki</h1><p>Watch together under the same sky.</p>
+<input id="nm" placeholder="Your name" maxlength="20"><input id="rc" placeholder="Session code (empty to start new)">
+<select id="sz"><option value="2">2 people</option><option value="4" selected>4 people</option><option value="20">20 people</option></select><button id="go">Enter session</button></div>
+<div id="app"><header><h1>Takaki</h1><button id="inv"></button><button id="mic">Join voice</button></header>
+<main>
+<section id="watch" class="glass on"><div id="screen"></div>
+<div class="row"><button id="pp">Play</button><input id="seek" type="range" min="0" max="1" value="0" step="0.1"><button id="sy">Sync</button></div>
+<div class="row"><input id="url" placeholder="YouTube or video file link"><button id="load">Play link</button></div><div id="who"></div><div class="row"><input id="sq" placeholder="Search free videos"><button id="find">Search</button></div><div id="res" style="display:grid;gap:6px"></div></section>
+<section id="chat" class="glass"><div id="pin"></div><div id="msgs"></div><small id="typ"></small><div id="menu"></div><small id="ctx"></small>
+<div class="row"><button id="att" aria-label="Send photo">📎</button><input id="txt" placeholder="Message"><button id="send">Send</button></div><input id="file" type="file" accept="image/*" hidden></section>
+<section id="uno" class="glass"><button id="us">Deal new game</button><div id="info"></div><div id="pile"></div><div id="hand"></div><div class="row"><button id="dr">Draw</button><button id="say">UNO!</button><select id="col"><option>red</option><option>gold</option><option>green</option><option>blue</option></select><small>Wild colour</small></div></section>
+</main><nav class="glass"><button class="on" data-t="watch">Watch</button><button data-t="chat">Chat</button><button data-t="uno">UNO</button></nav></div>
+<div id="toast" class="glass"></div><div id="au"></div>
+<script src="/socket.io/socket.io.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script><script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $=id=>document.getElementById(id),io_=io();
+let me,state={src:''},player,msgs=[],pinId,reply,edit,mic,peers={},tm;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const toast=t=>{$('toast').textContent=t;$('toast').style.display='block';clearTimeout(tm);tm=setTimeout(()=>$('toast').style.display='none',3000)};
+$('rc').value=location.hash.slice(1);
+$('go').onclick=async()=>{const [room,k]=$('rc').value.trim().split('#').pop().split('.');
+ if(room&&!k)return toast('Paste the full invite code or link');
+ const raw=k||b64(crypto.getRandomValues(new Uint8Array(32)));
+ try{key=await crypto.subtle.importKey('raw',un(raw),'AES-GCM',false,['encrypt','decrypt'])}catch{return toast('That invite code is incomplete')}
+ io_.emit('join',{name:$('nm').value,room,size:$('sz').value},async d=>{
+ if(d.err)return toast(d.err);me=d.id;$('lobby').style.display='none';$('app').style.display='flex';
+ $('inv').textContent=d.code+' 🔗';$('inv').onclick=()=>{const u=location.origin+'/#'+d.code+'.'+raw;navigator.share?navigator.share({url:u}):navigator.clipboard.writeText(u).then(()=>toast('Invite link copied'))};
+ pinId=d.pin;queue(async()=>{msgs=await Promise.all(d.msgs.map(open_));render()});recv(d.video)})};
+io_.on('disconnect',()=>{alert('Connection lost. Rejoin with your session code.');location.reload()});
+io_.on('users',u=>$('who').textContent='Here now: '+u.map(x=>x[1]).join(', '));
+io_.on('toast',toast);
+/* encryption: the key stays in the invite code and is never sent to the server */
+let key,q=Promise.resolve();
+const b64=a=>{let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')};
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const enc=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o))))};
+const dec=async s=>{try{const [i,d]=s.split('.');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(i)},key,un(d))))}catch{return null}};
+const open_=async m=>{const o=m.deleted?{}:await dec(m.text)||{t:"Can't decrypt this message"};return {...m,text:o.t||'',img:/^data:image\//.test(o.img)?o.img:null}};
+const queue=f=>q=q.then(f).catch(console.error);
+const recv=v=>queue(async()=>{const src=v.src?await dec(v.src)||'':'';apply({...v,src});state.enc=v.src});
+/* video */
+function make(src){
+ const box=$('screen');box.innerHTML='';player=null;
+ const yt=src.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
+ if(yt&&/youtu/.test(src)){const d=el('div');box.append(d);
+  if(!window.YT?.Player){state.src='';return setTimeout(()=>io_.emit('sync',0,recv),700)}
+  const p=new YT.Player(d,{width:'100%',height:'100%',videoId:yt[1],playerVars:{controls:0,playsinline:1},events:{onReady:()=>{player={time:()=>p.getCurrentTime(),dur:()=>p.getDuration(),seek:t=>p.seekTo(t,true),set:on=>on?p.playVideo():p.pauseVideo()};io_.emit('sync',0,recv)}}})}
+ else if(src){const v=el('video');v.playsInline=true;box.append(v);
+  if(/\.m3u8/.test(src)&&window.Hls?.isSupported()){const h=new Hls();h.loadSource(src);h.attachMedia(v)}else v.src=src;
+  v.onerror=()=>toast("This link isn't a playable video file");
+  player={time:()=>v.currentTime,dur:()=>v.duration||0,seek:t=>v.currentTime=t,set:on=>on?v.play().catch(()=>toast('Tap Sync to start sound')):v.pause()};
+  v.onloadedmetadata=()=>io_.emit('sync',0,recv)}
+}
+function apply(v){
+ const changed=v.src!==state.src;state=v;$('pp').textContent=v.playing?'Pause':'Play';
+ if(changed)return make(v.src),player&&apply(v);
+ if(!player)return;
+ if(Math.abs(player.time()-v.t)>1.5)player.seek(v.t);player.set(v.playing)}
+io_.on('video',recv);
+setInterval(()=>{if(!player)return;$('seek').max=player.dur()||1;if(document.activeElement!==$('seek'))$('seek').value=player.time();if(state.playing)io_.emit('sync',0,v=>{if(v.src===state.enc&&Math.abs(player.time()-v.t)>2)player.seek(v.t)})},2000);
+const push=o=>io_.emit('video',{src:state.enc,playing:state.playing,t:player?player.time():0,...o});
+$('pp').onclick=()=>push({playing:!state.playing});
+$('seek').onchange=e=>{push({t:+e.target.value});e.target.blur()};
+$('sy').onclick=()=>io_.emit('sync',0,recv);
+$('load').onclick=()=>{play($('url').value.trim())};
+async function play(src){if(!/^https?:/.test(src))return toast('Paste a full link starting with https');io_.emit('video',{src:await enc(src),playing:true,t:0})}
+/* Internet Archive search, no API key */
+const json=u=>fetch(u).then(r=>r.json());
+$('find').onclick=async()=>{const s=$('sq').value.replace(/[^\p{L}\p{N} ]/gu,' ').trim();if(!s)return;const box=$('res');box.textContent='Searching…';
+ try{const d=await json('https://archive.org/advancedsearch.php?output=json&rows=12&fl[]=identifier&fl[]=title&sort[]=downloads+desc&q='+encodeURIComponent('('+s+') AND mediatype:movies'));
+  box.textContent=d.response.docs.length?'':'No videos found. Try other words.';
+  for(const x of d.response.docs){const b=el('button',0,String(x.title||x.identifier));box.append(b);
+   b.onclick=async()=>{try{const m=await json('https://archive.org/metadata/'+x.identifier),f=(m.files||[]).find(f=>/\.mp4$/i.test(f.name)&&f.private!=='true');
+    if(!f)return toast('No playable file. Pick another result.');play('https://archive.org/download/'+x.identifier+'/'+f.name.split('/').map(encodeURIComponent).join('/'))}catch{toast("Couldn't open that video. Try again.")}}}
+ }catch{box.textContent="Search didn't respond. Try again."}};
+/* chat */
+function render(){
+ const box=$('msgs');box.innerHTML='';
+ for(const m of msgs){const d=el('div','m'+(m.by===me?' me':''));d.append(el('b',0,m.name));
+  const q=msgs.find(x=>x.id===m.reply);if(q)d.append(el('div','q',q.name+': '+(q.text||'Photo')));
+  if(m.img){const i=el('img');i.src=m.img;d.append(i)}
+  d.append(el('div',0,m.deleted?'Message deleted':m.text));
+  const re=Object.entries(m.re).filter(x=>x[1].length).map(x=>x[0]+x[1].length).join(' ');
+  d.append(el('small',0,(re+' ')+(m.edited?'edited ':'')+new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));
+  if(!m.deleted)d.onclick=()=>menu(m);box.append(d)}
+ const p=msgs.find(x=>x.id===pinId);$('pin').textContent=p?'📌 '+(p.text||'Photo'):'';box.scrollTop=1e9}
+function menu(m){const b=$('menu');b.innerHTML='';b.style.display='flex';
+ const add=(t,f)=>{const x=el('button',0,t);x.onclick=()=>{b.style.display='none';f()};b.append(x)};
+ ['❤️','👍','😂','😮','😢','🔥'].forEach(e=>add(e,()=>io_.emit('act',{id:m.id,type:'react',val:e})));
+ add('Reply',()=>{reply=m.id;edit=null;$('ctx').textContent='Replying to '+m.name;$('txt').focus()});
+ add('Copy',()=>navigator.clipboard.writeText(m.text));add('Pin / unpin',()=>io_.emit('act',{id:m.id,type:'pin'}));
+ if(m.by===me){add('Edit',()=>{edit=m.id;$('txt').value=m.text;$('ctx').textContent='Editing';$('txt').focus()});add('Delete',()=>io_.emit('act',{id:m.id,type:'del'}))}
+ add('Close',()=>{})}
+async function send(){const text=$('txt').value.trim();if(!text)return;const c=await enc({t:text});edit?io_.emit('act',{id:edit,type:'edit',val:c}):io_.emit('msg',{text:c,reply});$('txt').value='';$('ctx').textContent='';reply=edit=null}
+$('send').onclick=send;$('txt').onkeydown=e=>e.key=='Enter'&&send();$('txt').oninput=()=>io_.emit('typing');
+$('att').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1.4e6)return toast('Choose a photo under 1.4 MB');const r=new FileReader();r.onload=async()=>io_.emit('msg',{text:await enc({img:r.result}),reply});r.readAsDataURL(f);e.target.value=''};
+io_.on('msg',x=>queue(async()=>{const m=await open_(x);msgs.push(m);render();if(m.by!==me&&!$('chat').classList.contains('on'))toast(m.name+': '+(m.text||'Photo'))}));
+io_.on('change',c=>queue(async()=>{const m=await open_(c);msgs=msgs.map(x=>x.id===m.id?m:x);render()}));io_.on('pin',p=>{pinId=p;render()});
+let tt;io_.on('typing',n=>{$('typ').textContent=n+' is typing…';clearTimeout(tt);tt=setTimeout(()=>$('typ').textContent='',1500)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
+/* uno */
+const lab=v=>({skip:'⊘',rev:'⇄',wild:'★'}[v]||v);
+io_.on('uno',g=>{const h=$('hand'),p=$('pile');h.innerHTML=p.innerHTML='';if(!g)return $('info').textContent='Deal when at least 2 people are here.';
+ $('info').textContent=(g.winner?g.winner+' wins! ':g.turn===me?'Your turn. ':'')+g.players.map(x=>(x.id===g.turn?'▶ ':'')+x.name+' ('+x.n+')').join(', ');
+ p.append(el('div','card '+g.top.c,lab(g.top.v)),el('div','card '+g.color,'●'));
+ g.hand.forEach((c,i)=>{const b=el('button','card '+c.c,lab(c.v));b.onclick=()=>io_.emit('unoPlay',{i,color:$('col').value});h.append(b)});
+ $('dr').textContent=g.turn===me&&g.drew?'Pass':'Draw'});
+$('us').onclick=()=>io_.emit('unoStart');$('dr').onclick=()=>io_.emit('unoDraw');$('say').onclick=()=>io_.emit('unoSay');
+/* voice */
+function peer(id){if(peers[id])return peers[id];const c=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});c.q=[];peers[id]=c;
+ mic.getTracks().forEach(t=>c.addTrack(t,mic));
+ c.onicecandidate=e=>e.candidate&&sig(id,{ice:e.candidate});
+ c.ontrack=e=>{c.a=c.a||el('audio');c.a.autoplay=true;c.a.srcObject=e.streams[0];$('au').append(c.a)};return c}
+const drop=id=>{peers[id]?.a?.remove();peers[id]?.close();delete peers[id]};
+const sig=async(to,data)=>io_.emit('rtc',{to,data:await enc(data)});
+let rq=Promise.resolve();io_.on('rtc',({from,data:x})=>rq=rq.then(async()=>{const data=await dec(x);if(!mic||!data)return;
+ if(data.hello){drop(from);const c=peer(from);await c.setLocalDescription(await c.createOffer());return sig(from,{sdp:c.localDescription})}
+ if(data.bye)return drop(from);
+ if(data.sdp?.type=='offer')drop(from);
+ const c=peer(from);
+ if(data.sdp){await c.setRemoteDescription(data.sdp);for(const i of c.q.splice(0))await c.addIceCandidate(i);if(data.sdp.type=='offer'){await c.setLocalDescription(await c.createAnswer());sig(from,{sdp:c.localDescription})}}
+ else if(data.ice)c.remoteDescription?await c.addIceCandidate(data.ice):c.q.push(data.ice)}).catch(console.error));
+io_.on('left',drop);
+let ids=[];io_.on('users',u=>ids=u.map(x=>x[0]).filter(x=>x!==me));
+$('mic').onclick=async()=>{if(mic){ids.forEach(i=>sig(i,{bye:1}));Object.keys(peers).forEach(drop);mic.getTracks().forEach(t=>t.stop());mic=null;return $('mic').textContent='Join voice'}
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return toast('Allow microphone access to join voice')}
+ $('mic').textContent='Leave voice';ids.forEach(i=>sig(i,{hello:1}))};
+</script></html>
